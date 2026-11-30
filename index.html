@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RASA — Ruang Aman Suara dan Afeksi</title>
+  
+  <!-- Two Clean Google Fonts: Plus Jakarta Sans (Headings) & Inter (Body/UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['"Inter"', 'sans-serif'],
+          },
+          colors: {
+            rasa: {
+              dark: '#2E1A47',
+              deep: '#4C1D95',
+              primary: '#6D28D9',
+              accent: '#7C3AED',
+              bg: '#FAF9FC',
+              soft: '#F3E8FF',
+              tint: '#EDE9FE',
+              border: '#E5E0EE',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FAF9FC;
+      color: #111827;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    /* Subtle wave bars for voice simulation */
+    @keyframes soundWave {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .wave-bar {
+      width: 3px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #6D28D9;
+      transition: height 0.15s ease;
+    }
+    .recording .wave-bar {
+      animation: soundWave 0.7s ease-in-out infinite;
+    }
+    .recording .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .recording .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .recording .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .recording .wave-bar:nth-child(5) { animation-delay: 0.18s; }
+    .recording .wave-bar:nth-child(6) { animation-delay: 0.08s; }
+    .recording .wave-bar:nth-child(7) { animation-delay: 0.28s; }
+
+    /* Custom clean scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F3F4F6; }
+    ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-rasa-bg">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Emergency Escalation Modal (Protokol Keselamatan 4 Langkah) -->
+  <div id="safety-modal" class="hidden fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4">
+    <div class="bg-white border border-rasa-border rounded-xl max-w-lg w-full p-5 sm:p-6 shadow-sm max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-heading font-bold text-gray-900 text-base">Protokol Keselamatan & Bantuan Segera</h3>
+            <p class="text-xs text-gray-500">Jalur Eskalasi Langsung menuju Tenaga Profesional</p>
+          </div>
+        </div>
+        <button onclick="closeSafetyModal()" class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-3 text-sm text-gray-700 leading-relaxed">
+        <p class="bg-rose-50/70 border border-rose-100 text-rose-900 p-3 rounded-lg text-xs">
+          <strong>Penting:</strong> RASA adalah sistem pendampingan nonklinis berbasis kecerdasan buatan dan <strong>bukan layanan darurat medis atau psikoterapi</strong>. Jika kamu sedang mengalami krisis atau tekanan berat, segera terhubung dengan tenaga profesional manusia:
+        </p>
+
+        <div class="space-y-2.5">
+          <div class="p-3.5 border border-gray-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold text-gray-900">Healing119.id — Kementerian Kesehatan RI</p>
+              <p class="text-xs text-gray-500">Layanan dukungan psikologis awal resmi (Telepon <strong>119 ext. 8</strong> & chat)</p>
+            </div>
+            <a href="https://healing119.id" target="_blank" rel="noopener" class="px-3.5 py-2 bg-rasa-primary text-white text-xs font-medium rounded-lg hover:bg-rasa-dark text-center shrink-0">
+              Akses 119 ext. 8
+            </a>
+          </div>
+
+          <div class="p-3.5 border border-gray-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold text-gray-900">Unit Layanan Konseling Kampus</p>
+              <p class="text-xs text-gray-500">Konselor & Psikolog Mitra Perguruan Tinggi (Senin–Jumat)</p>
+            </div>
+            <button onclick="triggerDirectEscalation('Unit Layanan Konseling Kampus')" class="px-3.5 py-2 bg-rasa-soft text-rasa-dark border border-rasa-border text-xs font-medium rounded-lg hover:bg-rasa-tint shrink-0">
+              Hubungkan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-gray-100 flex justify-end">
+        <button onclick="closeSafetyModal()" class="px-4 py-2 text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">
+          Tutup Jendela
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: LOGIN & ROLE SELECTION SCREEN                                 -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="min-h-screen flex flex-col lg:flex-row bg-white">
+    <!-- Left Column: Brand Story & Gentle Mascot -->
+    <div class="lg:w-5/12 bg-rasa-soft/70 border-b lg:border-b-0 lg:border-r border-rasa-border p-6 sm:p-8 lg:p-12 flex flex-col justify-between">
+      <div>
+        <!-- Brand Logo + Custom Editorial Mascot with Earphone/Soundwave Accent -->
+        <div class="flex items-center gap-3.5 mb-6 lg:mb-8">
+          <svg width="48" height="48" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Maskot RASA">
+            <rect width="52" height="52" rx="14" fill="#2E1A47"/>
+            <!-- Soft headset / acoustic arc -->
+            <path d="M13 26C13 18.8203 18.8203 13 26 13C33.1797 13 39 18.8203 39 26" stroke="#C4B5FD" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="10.5" y="22.5" width="4" height="8.5" rx="2" fill="#A78BFA"/>
+            <rect x="37.5" y="22.5" width="4" height="8.5" rx="2" fill="#A78BFA"/>
+            <!-- Organic friendly mascot body -->
+            <rect x="15.5" y="16.5" width="21" height="20" rx="10" fill="#FFFFFF"/>
+            <!-- Calm attentive eyes -->
+            <circle cx="22.5" cy="25.5" r="1.7" fill="#2E1A47"/>
+            <circle cx="29.5" cy="25.5" r="1.7" fill="#2E1A47"/>
+            <!-- Gentle supportive smile -->
+            <path d="M23.5 29.5C24.8 30.8 27.2 30.8 28.5 29.5" stroke="#6D28D9" stroke-width="2" stroke-linecap="round"/>
+            <!-- Acoustic voice wave -->
+            <path d="M19 41.5H33" stroke="#DDD6FE" stroke-width="2" stroke-linecap="round"/>
+            <path d="M22.5 44.5H29.5" stroke="#A78BFA" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <span class="font-heading font-bold text-xl tracking-tight text-rasa-dark block leading-none">RASA</span>
+            <span class="text-xs text-gray-600 font-medium mt-0.5 block">Ruang Aman Suara dan Afeksi</span>
+          </div>
+        </div>
+
+        <h1 class="font-heading font-bold text-xl sm:text-2xl lg:text-3xl text-gray-900 leading-snug mb-3 sm:mb-4">
+          Tempat pertama untuk bercerita, jembatan menuju pertolongan yang tepat.
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-600 leading-relaxed mb-5 sm:mb-6">
+          Inovasi pendampingan emosional nonklinis berbasis <em>voice AI</em> dan <em>cognitive defusion</em> guna memitigasi <em>premature emotional closure</em> pada Generasi Z.
+        </p>
+
+        <!-- 3 Core Pillars Mini Summary -->
+        <div class="space-y-3 bg-white border border-rasa-border rounded-xl p-4">
+          <div class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-rasa-tint text-rasa-dark text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <div>
+              <p class="text-xs font-semibold text-gray-900">Emotional Decompression & Affect Labeling</p>
+              <p class="text-xs text-gray-500">Pengungkapan suara & konfirmasi label emosi tanpa penghakiman.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-rasa-tint text-rasa-dark text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div>
+              <p class="text-xs font-semibold text-gray-900">Cognitive Defusion Reflection (ACT)</p>
+              <p class="text-xs text-gray-500">Mengamati pikiran sebagai peristiwa mental, bukan kebenaran mutlak.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-rasa-tint text-rasa-dark text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div>
+              <p class="text-xs font-semibold text-gray-900">Consent-Based Warm Handoff</p>
+              <p class="text-xs text-gray-500">Ringkasan emosi terkendali untuk membuka percakapan dengan konselor.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 lg:mt-8 pt-4 border-t border-rasa-border flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+        <span>Purwarupa Akademik • By.Opsi 2026</span>
+        <span class="inline-flex items-center gap-1 text-rasa-dark font-medium">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> UU PDP No. 27/2022
+        </span>
+      </div>
+    </div>
+
+    <!-- Right Column: Clean Login Form & Judge Quick-Access -->
+    <div class="lg:w-7/12 flex items-center justify-center p-6 sm:p-10 lg:p-12">
+      <div class="max-w-md w-full space-y-5 sm:space-y-6">
+        <div>
+          <h2 class="font-heading font-bold text-xl text-gray-900">Masuk ke Portal RASA</h2>
+          <p class="text-xs sm:text-sm text-gray-500 mt-1">Gunakan email institusi atau pilih simulasi peran untuk meninjau alur sistem di HP, tablet, maupun laptop.</p>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="login-name" class="block text-xs font-medium text-gray-700 mb-1">Nama Tampilan / Inisial</label>
+            <input id="login-name" type="text" required value="Sofia Ghina Syahira" placeholder="Contoh: Sofia Ghina" class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+          </div>
+
+          <div>
+            <label for="login-email" class="block text-xs font-medium text-gray-700 mb-1">Email Mahasiswa / Institusi</label>
+            <input id="login-email" type="email" required value="sofia.ghina@radenfatah.ac.id" placeholder="nama@kampus.ac.id" class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+          </div>
+
+          <div>
+            <label for="login-role" class="block text-xs font-medium text-gray-700 mb-1">Peran Akses Sistem</label>
+            <select id="login-role" class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:border-rasa-primary">
+              <option value="mahasiswa">Mahasiswa / Pengguna (Sesi Pendampingan 3 Tahap)</option>
+              <option value="konselor">Konselor / Pendamping Manusia (Unit Konseling Kampus)</option>
+              <option value="peneliti">Evaluator / Peneliti (Uji Kelayakan & SUS/ATSPPH-SF/DERS)</option>
+            </select>
+          </div>
+
+          <div class="p-3 bg-rasa-bg border border-rasa-border rounded-lg text-xs text-gray-600 flex items-start gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 text-rasa-primary shrink-0 mt-0.5"></i>
+            <span>Dengan masuk, saya memahami bahwa <strong>RASA adalah pendampingan emosional nonklinis</strong> berbasis kecerdasan buatan dan bukan pengganti tenaga profesional.</span>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 px-4 bg-rasa-primary hover:bg-rasa-dark text-white text-sm font-medium rounded-lg transition flex items-center justify-center gap-2">
+            <span>Mulai Sesi Pendampingan</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <!-- Quick Demo Login Cards for Judges -->
+        <div class="pt-4 border-t border-gray-200">
+          <p class="text-xs font-medium text-gray-500 mb-2.5">Akses Cepat 1-Klik Simulasi Peran:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" onclick="quickLogin('Sofia Ghina (Mahasiswa)', 'sofia.ghina@radenfatah.ac.id', 'mahasiswa')" class="p-2.5 text-left border border-gray-200 hover:border-rasa-primary hover:bg-rasa-soft/60 rounded-lg transition">
+              <p class="text-xs font-semibold text-gray-900">Mahasiswa</p>
+              <p class="text-[11px] text-gray-500 mt-0.5">Uji Voice AI & Card</p>
+            </button>
+            <button type="button" onclick="quickLogin('Konselor Kampus', 'konseling@radenfatah.ac.id', 'konselor')" class="p-2.5 text-left border border-gray-200 hover:border-rasa-primary hover:bg-rasa-soft/60 rounded-lg transition">
+              <p class="text-xs font-semibold text-gray-900">Konselor</p>
+              <p class="text-[11px] text-gray-500 mt-0.5">Terima Warm Handoff</p>
+            </button>
+            <button type="button" onclick="quickLogin('Tim Evaluator', 'riset@awaremind.id', 'peneliti')" class="p-2.5 text-left border border-gray-200 hover:border-rasa-primary hover:bg-rasa-soft/60 rounded-lg transition">
+              <p class="text-xs font-semibold text-gray-900">Evaluator</p>
+              <p class="text-[11px] text-gray-500 mt-0.5">SUS, ATSPPH & DERS</p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: MAIN APPLICATION WORKSPACE (PERSISTENT SIDEBAR ON DESKTOP)    -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex bg-rasa-bg">
+    
+    <!-- Mobile & Tablet Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-30 bg-gray-900/40 lg:hidden"></div>
+
+    <!-- Left Sidebar Navigation Rail (260px fixed width on Desktop >= 1024px) -->
+    <aside id="sidebar" class="fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-40 w-[260px] shrink-0 bg-white border-r border-rasa-border flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="overflow-y-auto">
+        <!-- Sidebar Brand Header -->
+        <div class="h-16 px-5 border-b border-rasa-border flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <svg width="34" height="34" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="52" height="52" rx="14" fill="#2E1A47"/>
+              <path d="M13 26C13 18.8203 18.8203 13 26 13C33.1797 13 39 18.8203 39 26" stroke="#C4B5FD" stroke-width="2.4" stroke-linecap="round"/>
+              <rect x="10.5" y="22.5" width="4" height="8.5" rx="2" fill="#A78BFA"/>
+              <rect x="37.5" y="22.5" width="4" height="8.5" rx="2" fill="#A78BFA"/>
+              <rect x="15.5" y="16.5" width="21" height="20" rx="10" fill="#FFFFFF"/>
+              <circle cx="22.5" cy="25.5" r="1.7" fill="#2E1A47"/>
+              <circle cx="29.5" cy="25.5" r="1.7" fill="#2E1A47"/>
+              <path d="M23.5 29.5C24.8 30.8 27.2 30.8 28.5 29.5" stroke="#6D28D9" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <span class="font-heading font-bold text-base text-rasa-dark block leading-none">RASA</span>
+              <span class="text-[11px] text-gray-500">Pendampingan Nonklinis</span>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-gray-500 p-1.5 rounded-lg hover:bg-gray-100" aria-label="Tutup Menu">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- User Profile Pill -->
+        <div class="p-4 border-b border-gray-100">
+          <div class="p-3 bg-rasa-soft/70 border border-rasa-border rounded-lg">
+            <p id="user-display-name" class="text-xs font-semibold text-gray-900 truncate">Sofia Ghina Syahira</p>
+            <p id="user-display-email" class="text-[11px] text-gray-500 truncate mt-0.5">sofia.ghina@radenfatah.ac.id</p>
+            <span id="user-role-badge" class="inline-block mt-2 px-2 py-0.5 text-[10px] font-medium bg-white text-rasa-dark border border-rasa-border rounded">
+              Mahasiswa / Pengguna
+            </span>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="p-3 space-y-1">
+          <button onclick="switchPage('beranda')" data-nav="beranda" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-100 transition">
+            <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Beranda & Transparansi</span>
+          </button>
+
+          <button onclick="switchPage('sesi')" data-nav="sesi" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-100 transition">
+            <i data-lucide="mic" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Ruang Cerita Voice AI</span>
+          </button>
+
+          <button onclick="switchPage('kartu')" data-nav="kartu" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-100 transition">
+            <i data-lucide="file-heart" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Arsip Kartu & Privasi</span>
+          </button>
+
+          <button onclick="switchPage('konselor')" data-nav="konselor" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-100 transition">
+            <i data-lucide="heart-handshake" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Dasbor Konselor & Evaluasi</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Voice Toggle + Emergency + Logout -->
+      <div class="p-3 border-t border-rasa-border space-y-2 bg-white">
+        <div class="flex items-center justify-between px-3 py-2 bg-rasa-bg rounded-lg border border-rasa-border">
+          <div class="flex items-center gap-2 text-xs text-gray-700">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-rasa-primary"></i>
+            <span>Suara Umpan Balik</span>
+          </div>
+          <input id="tts-toggle" type="checkbox" checked class="accent-rasa-primary w-4 h-4 cursor-pointer" title="Aktifkan suara RASA" />
+        </div>
+
+        <button onclick="openSafetyModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+          <span>Healing119.id / Darurat</span>
+        </button>
+
+        <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Ganti Peran / Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-16 bg-white border-b border-rasa-border px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-lg shrink-0" aria-label="Buka Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <h2 id="page-title" class="font-heading font-bold text-sm sm:text-base lg:text-lg text-gray-900 truncate">Beranda & Transparansi Nonklinis</h2>
+        </div>
+
+        <!-- Non-Clinical Transparency Pill + Quick Safety Button -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-rasa-soft text-rasa-dark border border-rasa-border">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-rasa-primary"></i>
+            Pendampingan Nonklinis • Bukan Alat Diagnosis
+          </span>
+          <button onclick="openSafetyModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition" title="Bantuan Segera">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Bantuan 119</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Page Viewport -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-12 max-w-6xl w-full mx-auto space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- PAGE 1: BERANDA & TRANSPARANSI NONKLINIS                        -->
+        <!-- =============================================================== -->
+        <section id="page-beranda" class="page-section space-y-6">
+          <!-- Explicit Non-Clinical Disclosure Banner -->
+          <div class="bg-rasa-soft/80 border border-rasa-border rounded-xl p-4 flex items-start gap-3">
+            <i data-lucide="info" class="w-5 h-5 text-rasa-primary shrink-0 mt-0.5"></i>
+            <div class="text-xs text-gray-700 leading-relaxed">
+              <strong class="text-rasa-dark">Transparansi Sistem Nonklinis:</strong> Kamu berinteraksi dengan kecerdasan buatan pendamping refleksi, bukan psikolog maupun psikiater. RASA tidak memberikan diagnosis klinis, melainkan membantumu mengenali emosi, mengambil jarak dari pikiran yang membebani, dan menyiapkan jembatan menuju dukungan manusia yang tepat.
+            </div>
+          </div>
+
+          <!-- Hero Welcome Banner with Mascot -->
+          <div class="bg-white border border-rasa-border rounded-xl p-5 sm:p-6 lg:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div class="space-y-3 max-w-2xl">
+              <span class="inline-block px-2.5 py-1 text-xs font-medium bg-rasa-soft text-rasa-dark border border-rasa-border rounded-md">
+                Mitigasi Premature Emotional Closure pada Generasi Z
+              </span>
+              <h3 class="font-heading font-bold text-xl sm:text-2xl text-gray-900 leading-snug">
+                Selamat datang di RASA. Mari kenali perasaanmu secara perlahan sebelum menentukan langkah berikutnya.
+              </h3>
+              <p class="text-sm text-gray-600 leading-relaxed">
+                AI boleh menjadi tempat pertama untuk bercerita, tetapi jangan sampai menjadi tempat terakhir untuk mencari pertolongan. RASA membantumu mengurai emosi, mengamati pikiran dengan jarak yang sehat, dan menyiapkan jembatan menuju dukungan manusia atas persetujuanmu.
+              </p>
+              <div class="pt-2 flex flex-wrap gap-3">
+                <button onclick="switchPage('sesi')" class="px-4 py-2.5 bg-rasa-primary hover:bg-rasa-dark text-white text-sm font-medium rounded-lg inline-flex items-center gap-2 transition">
+                  <i data-lucide="mic" class="w-4 h-4"></i>
+                  <span>Mulai Sesi Pendampingan (3 Tahap)</span>
+                </button>
+                <button onclick="loadPresetAndStart('skripsi')" class="px-4 py-2.5 bg-rasa-soft hover:bg-rasa-tint text-rasa-dark border border-rasa-border text-sm font-medium rounded-lg inline-flex items-center gap-2 transition">
+                  <i data-lucide="play-circle" class="w-4 h-4"></i>
+                  <span>Coba Simulasi Kasus Mahasiswa</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Mascot Companion Card -->
+            <div class="w-full md:w-60 bg-rasa-soft/70 border border-rasa-border rounded-xl p-4 text-center shrink-0">
+              <div class="w-20 h-20 mx-auto mb-3 flex items-center justify-center">
+                <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="40" cy="40" r="38" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1.5"/>
+                  <path d="M20 40C20 28.9543 28.9543 20 40 20C51.0457 20 60 28.9543 60 40" stroke="#6D28D9" stroke-width="3" stroke-linecap="round"/>
+                  <rect x="16" y="35" width="6" height="13" rx="3" fill="#7C3AED"/>
+                  <rect x="58" y="35" width="6" height="13" rx="3" fill="#7C3AED"/>
+                  <rect x="24" y="25" width="32" height="30" rx="15" fill="#FFFFFF" stroke="#4C1D95" stroke-width="2"/>
+                  <circle cx="34.5" cy="38.5" r="2.5" fill="#2E1A47"/>
+                  <circle cx="45.5" cy="38.5" r="2.5" fill="#2E1A47"/>
+                  <path d="M36 44.5C38 46.5 42 46.5 44 44.5" stroke="#6D28D9" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M30 62H50" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M35 66.5H45" stroke="#A78BFA" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <p class="font-heading font-bold text-sm text-rasa-dark">Pendamping RASA</p>
+              <p class="text-xs text-gray-600 mt-1">Mendengarkan tanpa menghakimi & membantu mengambil jarak dari pikiran.</p>
+            </div>
+          </div>
+
+          <!-- 3-Stage Architecture Overview -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white border border-rasa-border rounded-xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 text-xs font-semibold bg-rasa-tint text-rasa-dark rounded">Tahap 1</span>
+                <i data-lucide="audio-waveform" class="w-4 h-4 text-rasa-primary"></i>
+              </div>
+              <h4 class="font-heading font-bold text-base text-gray-900">Mengenali Emosi</h4>
+              <p class="text-xs text-gray-600 leading-relaxed">
+                <em>Emotional decompression & affect labeling</em> (Lieberman et al., 2007). Kamu bercerita lewat suara, lalu mengonfirmasi sendiri label emosi untuk membentuk <strong>Initial Emotional Map</strong>.
+              </p>
+            </div>
+
+            <div class="bg-white border border-rasa-border rounded-xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 text-xs font-semibold bg-rasa-tint text-rasa-dark rounded">Tahap 2</span>
+                <i data-lucide="compass" class="w-4 h-4 text-rasa-primary"></i>
+              </div>
+              <h4 class="font-heading font-bold text-base text-gray-900">Merefleksikan Pikiran</h4>
+              <p class="text-xs text-gray-600 leading-relaxed">
+                <em>Cognitive defusion reflection</em> dari ACT (Hayes et al., 2012). Mengubah pelekatan pikiran (<em>"Aku selalu gagal"</em>) menjadi pengamatan berjarak (<em>"Aku sedang memiliki pikiran bahwa..."</em>).
+              </p>
+            </div>
+
+            <div class="bg-white border border-rasa-border rounded-xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 text-xs font-semibold bg-rasa-tint text-rasa-dark rounded">Tahap 3</span>
+                <i data-lucide="send" class="w-4 h-4 text-rasa-primary"></i>
+              </div>
+              <h4 class="font-heading font-bold text-base text-gray-900">Terhubung dengan Bantuan</h4>
+              <p class="text-xs text-gray-600 leading-relaxed">
+                <em>Consent-based warm handoff</em>. Menyusun <strong>Emotional Summary Card</strong> yang dapat kamu sunting sebelum dikirimkan ke layanan konseling atas izin eksplisitmu.
+              </p>
+            </div>
+          </div>
+
+          <!-- Two-Column Bottom Row on Tablet/Laptop: Comparison + Immediate Healing119 Card -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Conceptual Comparison Table -->
+            <div class="lg:col-span-2 bg-white border border-rasa-border rounded-xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-gray-200">
+                <h4 class="font-heading font-bold text-sm text-gray-900">Perbandingan Orientasi Model Percakapan AI Umum dan RASA</h4>
+                <p class="text-xs text-gray-500 mt-0.5">Perbandingan konseptual orientasi desain sistem untuk mencegah <em>premature emotional closure</em>.</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-gray-50 text-gray-700 border-b border-gray-200">
+                    <tr>
+                      <th class="px-4 py-3 font-semibold">Aspek Desain</th>
+                      <th class="px-4 py-3 font-semibold">Model Percakapan AI Umum</th>
+                      <th class="px-4 py-3 font-semibold text-rasa-dark bg-rasa-soft/60">Kerangka Kerja RASA</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-200 text-gray-600">
+                    <tr>
+                      <td class="px-4 py-3 font-medium text-gray-900">Tujuan Utama</td>
+                      <td class="px-4 py-3">Menjawab & mempertahankan percakapan</td>
+                      <td class="px-4 py-3 bg-rasa-soft/30 text-gray-900">Memandu refleksi & transisi dukungan manusia</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-medium text-gray-900">Pengelolaan Emosi</td>
+                      <td class="px-4 py-3">Respons simpatik / validasi umum</td>
+                      <td class="px-4 py-3 bg-rasa-soft/30 text-gray-900">Konfirmasi label emosi aktif oleh pengguna</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-medium text-gray-900">Pengolahan Pikiran</td>
+                      <td class="px-4 py-3">Saran cepat / risiko <em>sycophancy</em></td>
+                      <td class="px-4 py-3 bg-rasa-soft/30 text-gray-900">Latihan jarak kognitif (<em>cognitive defusion</em>)</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-medium text-gray-900">Tindak Lanjut</td>
+                      <td class="px-4 py-3">Bergantung penuh pada inisiatif pengguna</td>
+                      <td class="px-4 py-3 bg-rasa-soft/30 text-gray-900"><em>Emotional Summary Card</em> & <em>warm handoff</em></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Immediate Safety Escalation Card (Healing119.id Kemenkes RI) -->
+            <div class="bg-white border border-rose-200 rounded-xl p-5 flex flex-col justify-between space-y-4">
+              <div class="space-y-2.5">
+                <div class="flex items-center gap-2 text-rose-700">
+                  <i data-lucide="phone-forwarded" class="w-4 h-4"></i>
+                  <span class="text-xs font-bold uppercase tracking-wide">Jalur Eskalasi Cepat</span>
+                </div>
+                <h4 class="font-heading font-bold text-base text-gray-900">Butuh Dukungan Manusia Segera?</h4>
+                <p class="text-xs text-gray-600 leading-relaxed">
+                  Jika kamu mengalami krisis emosional berat, RASA menyediakan eskalasi langsung ke layanan dukungan psikologis awal resmi Kementerian Kesehatan RI (<strong>Healing119.id</strong>) atau konselor kampus.
+                </p>
+              </div>
+              <div class="space-y-2 pt-2">
+                <a href="https://healing119.id" target="_blank" rel="noopener" class="w-full py-2.5 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-2 transition">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                  <span>Hubungi Healing119.id (119 ext. 8)</span>
+                </a>
+                <button onclick="openSafetyModal()" class="w-full py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-medium rounded-lg transition">
+                  Lihat Protokol Keselamatan 4 Langkah
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- PAGE 2: RUANG CERITA VOICE AI (INTERACTIVE 3-STAGE WORKFLOW)    -->
+        <!-- =============================================================== -->
+        <section id="page-sesi" class="page-section hidden space-y-6">
+          
+          <!-- Stepper Progress Bar -->
+          <div class="bg-white border border-rasa-border rounded-xl p-3 sm:p-4">
+            <div class="grid grid-cols-3 gap-2 sm:gap-4">
+              <button onclick="goToStage(1)" id="step-btn-1" class="step-tab flex items-center gap-2.5 p-2.5 rounded-lg border text-left transition">
+                <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold truncate">Mengenali Emosi</p>
+                  <p class="text-[11px] text-gray-500 truncate hidden sm:block">Affect Labeling</p>
+                </div>
+              </button>
+
+              <button onclick="goToStage(2)" id="step-btn-2" class="step-tab flex items-center gap-2.5 p-2.5 rounded-lg border text-left transition">
+                <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold truncate">Refleksi Pikiran</p>
+                  <p class="text-[11px] text-gray-500 truncate hidden sm:block">Cognitive Defusion</p>
+                </div>
+              </button>
+
+              <button onclick="goToStage(3)" id="step-btn-3" class="step-tab flex items-center gap-2.5 p-2.5 rounded-lg border text-left transition">
+                <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold truncate">Warm Handoff</p>
+                  <p class="text-[11px] text-gray-500 truncate hidden sm:block">Dukungan Manusia</p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- STAGE 1: EMOTIONAL DECOMPRESSION & AFFECT LABELING -->
+          <div id="stage-1" class="stage-panel bg-white border border-rasa-border rounded-xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-3 border-b border-gray-100 pb-4">
+              <div>
+                <span class="text-xs font-semibold text-rasa-primary">Tahap 1 • Emotional Decompression & Affect Labeling</span>
+                <h3 class="font-heading font-bold text-lg text-gray-900 mt-0.5">Ceritakan apa yang sedang kamu rasakan</h3>
+                <p class="text-xs text-gray-500 mt-1">Gunakan mikrofon suara atau ketik ceritamu. RASA akan membantu memetakan emosi untuk kamu konfirmasi sendiri.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button type="button" onclick="fillSampleStory('skripsi')" class="px-2.5 py-1.5 text-xs bg-rasa-soft hover:bg-rasa-tint text-rasa-dark border border-rasa-border rounded-lg font-medium">
+                  Contoh: Tekanan Skripsi
+                </button>
+                <button type="button" onclick="fillSampleStory('malam')" class="px-2.5 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium">
+                  Contoh: Cemas Malam Hari
+                </button>
+              </div>
+            </div>
+
+            <!-- Voice Recorder Box -->
+            <div class="bg-rasa-soft/70 border border-rasa-border rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5 w-full sm:w-auto">
+                <button id="mic-btn" type="button" onclick="toggleVoiceRecording()" class="w-12 h-12 rounded-full bg-rasa-primary hover:bg-rasa-dark text-white flex items-center justify-center shrink-0 transition" aria-label="Rekam Suara">
+                  <i id="mic-icon" data-lucide="mic" class="w-5 h-5"></i>
+                </button>
+                <div>
+                  <p id="mic-status-title" class="text-sm font-semibold text-gray-900">Tekan mikrofon untuk mulai bercerita lewat suara</p>
+                  <p id="mic-status-desc" class="text-xs text-gray-600">Mendukung transkripsi suara Bahasa Indonesia (Web Speech API) & simulasi audio.</p>
+                </div>
+              </div>
+
+              <!-- Animated Audio Waveform -->
+              <div id="waveform-box" class="flex items-center justify-center gap-1 h-8 px-4 bg-white border border-rasa-border rounded-lg w-full sm:w-auto">
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+              </div>
+            </div>
+
+            <!-- Story Transcript Input -->
+            <div>
+              <label for="story-input" class="block text-xs font-medium text-gray-700 mb-1.5">Transkrip Percakapan / Cerita Pengguna</label>
+              <textarea id="story-input" rows="4" placeholder="Contoh: Akhir-akhir ini aku merasa kewalahan dengan revisi skripsi dan takut dianggap gagal kalau bercerita ke orang terdekat..." class="w-full p-3.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary leading-relaxed"></textarea>
+              <div class="mt-2.5 flex justify-end">
+                <button type="button" onclick="analyzeEmotions()" class="w-full sm:w-auto px-4 py-2.5 bg-rasa-primary hover:bg-rasa-dark text-white text-xs font-medium rounded-lg inline-flex items-center justify-center gap-2 transition">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Identifikasi Label Emosi Bersama RASA</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- AI Reflective Prompt & User Emotion Confirmation (Initial Emotional Map) -->
+            <div id="emotion-confirmation-box" class="hidden border-t border-gray-200 pt-5 space-y-4">
+              <!-- RASA Voice Bubble -->
+              <div class="bg-rasa-soft border border-rasa-border rounded-xl p-4 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-rasa-primary text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="message-circle-heart" class="w-4 h-4"></i>
+                </div>
+                <div class="flex-1 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-rasa-dark">Umpan Balik Reflektif RASA</span>
+                    <button type="button" onclick="speakCurrentPrompt('stage1')" class="text-xs text-rasa-primary hover:underline inline-flex items-center gap-1 font-medium">
+                      <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Dengarkan Suara RASA
+                    </button>
+                  </div>
+                  <p id="stage1-ai-prompt" class="text-sm text-gray-800 leading-relaxed">
+                    “Dari ceritamu, sepertinya ada rasa kecewa sekaligus khawatir. Apakah kedua perasaan itu cukup menggambarkan apa yang sedang kamu alami?”
+                  </p>
+                </div>
+              </div>
+
+              <!-- User Active Label Confirmation -->
+              <div>
+                <p class="text-xs font-semibold text-gray-900 mb-1">Konfirmasi Label Emosi (Kendali Penuh di Tanganmu)</p>
+                <p class="text-xs text-gray-500 mb-3">Klik untuk memilih, mengubah, atau menolak label perasaan yang paling sesuai dengan kondisimu saat ini:</p>
+                
+                <div id="emotion-chips" class="flex flex-wrap gap-2 mb-3">
+                  <!-- Populated by JS -->
+                </div>
+
+                <div class="flex gap-2 max-w-sm">
+                  <input id="custom-emotion-input" type="text" placeholder="Tambah label emosi lain..." class="flex-1 px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+                  <button type="button" onclick="addCustomEmotion()" class="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg">
+                    + Tambah
+                  </button>
+                </div>
+              </div>
+
+              <!-- Output Tahap 1: Initial Emotional Map -->
+              <div class="bg-rasa-bg border border-rasa-border rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Luaran Tahap 1 • Initial Emotional Map</p>
+                  <p id="initial-map-summary" class="text-xs text-gray-800 mt-0.5 font-medium">Emosi Terkonfirmasi Pengguna: Kecewa, Khawatir</p>
+                </div>
+                <button type="button" onclick="goToStage(2)" class="w-full sm:w-auto px-4 py-2 bg-rasa-primary hover:bg-rasa-dark text-white text-xs font-medium rounded-lg inline-flex items-center justify-center gap-2 shrink-0">
+                  <span>Lanjut ke Refleksi Pikiran</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STAGE 2: COGNITIVE DEFUSION REFLECTION (ACT) -->
+          <div id="stage-2" class="stage-panel hidden bg-white border border-rasa-border rounded-xl p-5 sm:p-6 space-y-5">
+            <div class="border-b border-gray-100 pb-4">
+              <span class="text-xs font-semibold text-rasa-primary">Tahap 2 • Cognitive Defusion Reflection (ACT)</span>
+              <h3 class="font-heading font-bold text-lg text-gray-900 mt-0.5">Mengamati pikiran sebagai peristiwa mental, bukan fakta mutlak</h3>
+              <p class="text-xs text-gray-500 mt-1">RASA tidak menghakimi atau membenarkan penilaian negatif secara otomatis (menghindari <em>sycophancy</em>), melainkan mengajakmu mengambil jarak sehat dari pikiran.</p>
+            </div>
+
+            <!-- RASA Non-Sycophantic Defusion Prompt -->
+            <div class="bg-rasa-soft border border-rasa-border rounded-xl p-4 flex items-start gap-3">
+              <div class="w-8 h-8 rounded-lg bg-rasa-primary text-white flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="compass" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-rasa-dark">Pertanyaan Reflektif Cognitive Defusion</span>
+                  <button type="button" onclick="speakCurrentPrompt('stage2')" class="text-xs text-rasa-primary hover:underline inline-flex items-center gap-1 font-medium">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Dengarkan Suara RASA
+                  </button>
+                </div>
+                <p id="stage2-ai-prompt" class="text-sm text-gray-800 leading-relaxed">
+                  “Aku mendengar rasa kecewa yang berat di balik ceritamu. Ketika pikiran bahwa kamu ‘selalu gagal’ muncul, bisakah kamu mencoba melihatnya sebagai pikiran yang sedang hadir saat ini, bukan sebagai gambaran utuh tentang dirimu?”
+                </p>
+              </div>
+            </div>
+
+            <!-- Interactive Cognitive Defusion Exercise (2-column on Tablet/Laptop) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border border-gray-200 rounded-xl p-4">
+              <div class="space-y-3">
+                <div>
+                  <label for="fused-thought-input" class="block text-xs font-semibold text-gray-900 mb-1">1. Pikiran berat yang paling melekat saat ini:</label>
+                  <input id="fused-thought-input" type="text" value="Aku selalu gagal dan tidak mampu menyelesaikan tanggung jawabku" oninput="updateDefusionPreview()" class="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+                </div>
+
+                <div>
+                  <label for="user-reflection-input" class="block text-xs font-semibold text-gray-900 mb-1">3. Kesadaran setelah mengambil jarak:</label>
+                  <textarea id="user-reflection-input" rows="3" placeholder="Contoh: Ternyata itu rasa takutku karena kelelahan, bukan berarti aku tidak punya kemampuan sama sekali..." class="w-full p-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary">Ternyata pikiran itu muncul karena aku kelelahan mengejar target sendirian, dan aku butuh ruang diskusi dengan orang yang tepat.</textarea>
+                </div>
+              </div>
+
+              <!-- Live Cognitive Defusion Framing -->
+              <div class="bg-rasa-bg border border-rasa-border rounded-lg p-4 flex flex-col justify-between space-y-2">
+                <div class="space-y-2">
+                  <span class="inline-block px-2 py-0.5 text-[11px] font-semibold bg-rasa-tint text-rasa-dark rounded">2. Latihan Jarak Kognitif (ACT)</span>
+                  <p class="text-xs text-gray-600">Coba ucapkan kalimat berikut perlahan untuk memisahkan dirimu dari pikiran tersebut:</p>
+                  <p id="defused-thought-preview" class="text-sm text-gray-900 font-medium italic bg-white p-3 rounded-lg border border-rasa-border">
+                    “Aku sedang memiliki pikiran bahwa aku selalu gagal dan tidak mampu menyelesaikan tanggung jawabku.”
+                  </p>
+                </div>
+                <p class="text-[11px] text-gray-500">Pikiran hanyalah kalimat yang lewat di benakmu, bukan identitas dirimu seutuhnya.</p>
+              </div>
+            </div>
+
+            <!-- Output Tahap 2: Reflection and Support Needs -->
+            <div class="bg-rasa-bg border border-rasa-border rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Luaran Tahap 2 • Reflection and Support Needs</p>
+                <p class="text-xs text-gray-800 mt-0.5 font-medium">Jarak kognitif terbentuk • Teridentifikasi kebutuhan dukungan lanjutan nonklinis/konseling</p>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button type="button" onclick="goToStage(1)" class="px-3 py-2 bg-white border border-gray-300 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-100">
+                  Kembali
+                </button>
+                <button type="button" onclick="prepareStage3()" class="px-4 py-2 bg-rasa-primary hover:bg-rasa-dark text-white text-xs font-medium rounded-lg inline-flex items-center gap-2">
+                  <span>Siapkan Warm Handoff</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STAGE 3: CONSENT-BASED WARM HANDOFF & SIDE-BY-SIDE EMOTIONAL SUMMARY CARD -->
+          <div id="stage-3" class="stage-panel hidden bg-white border border-rasa-border rounded-xl p-5 sm:p-6 space-y-5">
+            <div class="border-b border-gray-100 pb-4">
+              <span class="text-xs font-semibold text-rasa-primary">Tahap 3 • Affective Bridge & Consent-Based Warm Handoff</span>
+              <h3 class="font-heading font-bold text-lg text-gray-900 mt-0.5">Jembatan menuju dukungan manusia atas persetujuanmu</h3>
+              <p class="text-xs text-gray-500 mt-1">Tinjau dan sunting <strong>Emotional Summary Card</strong> di bawah ini agar kamu tidak perlu mengulang cerita dari awal saat menemui konselor atau pendamping.</p>
+            </div>
+
+            <!-- Step 1 & 2: Choose Support Service (2x2 on Tablet, 4-col on Desktop) -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-900 mb-2">1. Pilih Layanan Dukungan yang Paling Nyaman untukmu:</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <label class="border border-gray-200 rounded-lg p-3 cursor-pointer hover:border-rasa-primary flex items-start gap-2.5 has-[:checked]:border-rasa-primary has-[:checked]:bg-rasa-soft/70">
+                  <input type="radio" name="support-target" value="Unit Layanan Konseling Kampus" checked class="mt-0.5 accent-rasa-primary" onchange="syncCardPreview()" />
+                  <div>
+                    <p class="text-xs font-semibold text-gray-900">Konseling Kampus</p>
+                    <p class="text-[11px] text-gray-500">Unit Layanan Mahasiswa</p>
+                  </div>
+                </label>
+
+                <label class="border border-gray-200 rounded-lg p-3 cursor-pointer hover:border-rasa-primary flex items-start gap-2.5 has-[:checked]:border-rasa-primary has-[:checked]:bg-rasa-soft/70">
+                  <input type="radio" name="support-target" value="Konselor Profesional" class="mt-0.5 accent-rasa-primary" onchange="syncCardPreview()" />
+                  <div>
+                    <p class="text-xs font-semibold text-gray-900">Konselor Profesional</p>
+                    <p class="text-[11px] text-gray-500">Psikolog Mitra Terdaftar</p>
+                  </div>
+                </label>
+
+                <label class="border border-gray-200 rounded-lg p-3 cursor-pointer hover:border-rasa-primary flex items-start gap-2.5 has-[:checked]:border-rasa-primary has-[:checked]:bg-rasa-soft/70">
+                  <input type="radio" name="support-target" value="Pendamping Sebaya (AwareMind Indonesia)" class="mt-0.5 accent-rasa-primary" onchange="syncCardPreview()" />
+                  <div>
+                    <p class="text-xs font-semibold text-gray-900">Pendamping Sebaya</p>
+                    <p class="text-[11px] text-gray-500">AwareMind Indonesia</p>
+                  </div>
+                </label>
+
+                <label class="border border-gray-200 rounded-lg p-3 cursor-pointer hover:border-rasa-primary flex items-start gap-2.5 has-[:checked]:border-rasa-primary has-[:checked]:bg-rasa-soft/70">
+                  <input type="radio" name="support-target" value="Healing119.id (Kemenkes RI)" class="mt-0.5 accent-rasa-primary" onchange="syncCardPreview()" />
+                  <div>
+                    <p class="text-xs font-semibold text-gray-900">Healing119.id</p>
+                    <p class="text-[11px] text-gray-500">Dukungan Awal Kemenkes</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Side-by-Side Editor & Live Preview on Laptop/Desktop (>= 1024px) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <!-- Left 7 Cols: Editable Emotional Summary Card -->
+              <div class="lg:col-span-7 border border-rasa-border bg-rasa-soft/40 rounded-xl p-4 sm:p-5 space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-rasa-dark"></i>
+                    <h4 class="font-heading font-bold text-sm text-rasa-dark">2. Sunting Isi Emotional Summary Card</h4>
+                  </div>
+                  <span class="text-[11px] px-2 py-0.5 bg-white border border-rasa-border text-rasa-dark rounded font-medium">Kendali Pengguna</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-medium text-gray-600 mb-1">Topik Utama Persoalan</label>
+                    <input id="card-topic" type="text" value="Beban penyelesaian skripsi & kekhawatiran penilaian sosial" oninput="syncCardPreview()" class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-medium text-gray-600 mb-1">Emosi yang Telah Dikonfirmasi</label>
+                    <input id="card-emotions" type="text" value="Kecewa, Khawatir, Lelah" oninput="syncCardPreview()" class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-medium text-gray-600 mb-1">Pola Pikiran yang Direfleksikan (Cognitive Defusion)</label>
+                  <input id="card-thought" type="text" value="Mengamati pikiran 'selalu gagal' sebagai respons kelelahan, bukan fakta mutlak" oninput="syncCardPreview()" class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-medium text-gray-600 mb-1">Bentuk Dukungan yang Diharapkan</label>
+                  <input id="card-expectation" type="text" value="Sesi konsultasi awal untuk memetakan prioritas dan mengelola kecemasan akademik" oninput="syncCardPreview()" class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-rasa-primary" />
+                </div>
+              </div>
+
+              <!-- Right 5 Cols: Live Preview of What Counselor Will Receive -->
+              <div class="lg:col-span-5 border border-gray-200 bg-white rounded-xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+                  <span class="text-xs font-bold text-gray-900">Pratinjau Kartu Rujukan</span>
+                  <span class="text-[10px] px-2 py-0.5 bg-gray-100 text-gray-600 rounded">Tanpa Transkrip Mentah</span>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div>
+                    <span class="text-[11px] text-gray-400 block">Tujuan Layanan:</span>
+                    <span id="preview-target" class="font-semibold text-rasa-dark">Unit Layanan Konseling Kampus</span>
+                  </div>
+                  <div>
+                    <span class="text-[11px] text-gray-400 block">Topik Utama:</span>
+                    <span id="preview-topic" class="text-gray-800">Beban penyelesaian skripsi & kekhawatiran penilaian sosial</span>
+                  </div>
+                  <div>
+                    <span class="text-[11px] text-gray-400 block">Emosi Terkonfirmasi:</span>
+                    <span id="preview-emotions" class="font-medium text-rasa-primary">Kecewa, Khawatir, Lelah</span>
+                  </div>
+                  <div>
+                    <span class="text-[11px] text-gray-400 block">Refleksi Pikiran:</span>
+                    <span id="preview-thought" class="text-gray-700">Mengamati pikiran 'selalu gagal' sebagai respons kelelahan, bukan fakta mutlak</span>
+                  </div>
+                  <div>
+                    <span class="text-[11px] text-gray-400 block">Harapan Sesi:</span>
+                    <span id="preview-expectation" class="text-gray-700">Sesi konsultasi awal untuk memetakan prioritas dan mengelola kecemasan akademik</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 5: Explicit Informed Consent Checkboxes (UU PDP No. 27/2022) -->
+            <div class="p-4 bg-rasa-bg border border-rasa-border rounded-lg space-y-2.5">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input id="explicit-consent-check" type="checkbox" class="mt-0.5 w-4 h-4 accent-rasa-primary shrink-0" />
+                <span class="text-xs text-gray-700 leading-relaxed">
+                  <strong>1. Persetujuan Berbagi Ringkasan (<em>Informed Consent</em>):</strong> Saya telah meninjau isi <em>Emotional Summary Card</em> di atas dan menyetujui pengiriman ringkasan nonklinis ini kepada layanan dukungan pilihan saya sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
+                </span>
+              </label>
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input id="minimal-data-check" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rasa-primary shrink-0" />
+                <span class="text-xs text-gray-700 leading-relaxed">
+                  <strong>2. Prinsip Minimisasi Data:</strong> Saya memahami bahwa rekaman suara asli dan transkrip percakapan penuh <strong>tidak ikut dikirimkan</strong>; pihak penerima hanya memperoleh kartu ringkasan yang telah saya setujui.
+                </span>
+              </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <button type="button" onclick="goToStage(2)" class="px-3.5 py-2 bg-white border border-gray-300 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-100 text-center">
+                Kembali ke Tahap 2
+              </button>
+
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button type="button" onclick="saveCardLocally(false)" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5">
+                  <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                  <span>Simpan Pribadi Saja</span>
+                </button>
+                <button type="button" onclick="submitWarmHandoff()" class="px-4 py-2 bg-rasa-primary hover:bg-rasa-dark text-white text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>Teruskan via Warm Handoff</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- PAGE 3: ARSIP EMOTIONAL SUMMARY CARD & KONTROL PRIVASI UU PDP   -->
+        <!-- =============================================================== -->
+        <section id="page-kartu" class="page-section hidden space-y-5">
+          <div class="bg-white border border-rasa-border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-heading font-bold text-base text-gray-900">Arsip Emotional Summary Card & Kontrol Privasi UU PDP No. 27/2022</h3>
+              <p class="text-xs text-gray-500 mt-0.5">Kamu memegang kendali penuh untuk meninjau, mencabut izin berbagi (<em>revoke consent</em>), atau menghapus permanen catatan emosimu kapan saja.</p>
+            </div>
+            <button onclick="switchPage('sesi')" class="px-3.5 py-2 bg-rasa-primary hover:bg-rasa-dark text-white text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Buat Sesi Baru</span>
+            </button>
+          </div>
+
+          <div id="cards-list-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- PAGE 4: SIMULASI DASBOR KONSELOR & KERANGKA EVALUASI            -->
+        <!-- =============================================================== -->
+        <section id="page-konselor" class="page-section hidden space-y-6">
+          <!-- Counselor Warm Handoff Inbox -->
+          <div class="bg-white border border-rasa-border rounded-xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+              <div>
+                <span class="px-2 py-0.5 text-[11px] font-semibold bg-rasa-tint text-rasa-dark rounded">Perspektif Mitra Layanan Manusia</span>
+                <h3 class="font-heading font-bold text-base sm:text-lg text-gray-900 mt-1.5">Dasbor Penerimaan Warm Handoff (Unit Layanan Konseling)</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Konselor hanya menerima <em>Emotional Summary Card</em> yang telah disetujui pengguna—tanpa transkrip percakapan mentah—agar sesi pertama berjalan lebih nyaman.</p>
+              </div>
+            </div>
+
+            <div id="handoff-inbox-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- 3 Evaluation Domains (Matches Bagan 2 in Essay) -->
+          <div class="bg-white border border-rasa-border rounded-xl p-5 sm:p-6 space-y-4">
+            <div>
+              <span class="text-xs font-semibold text-rasa-primary">Rancangan Pengujian Empiris (Pretest-Posttest & Pemantauan Tindak Lanjut)</span>
+              <h3 class="font-heading font-bold text-base sm:text-lg text-gray-900 mt-0.5">Kerangka Evaluasi Kelayakan RASA (3 Ranah Utama)</h3>
+              <p class="text-xs text-gray-500 mt-1">Mengukur pengalaman pengguna, perubahan psikologis awal, serta keberhasilan transisi menuju bantuan manusia untuk mencegah <em>premature emotional closure</em>.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="border border-gray-200 rounded-xl p-4 space-y-2">
+                <span class="text-xs font-bold text-rasa-dark">1. Pengalaman Pengguna</span>
+                <ul class="text-xs text-gray-600 space-y-1.5 list-disc pl-4">
+                  <li><strong>System Usability Scale (SUS)</strong> untuk menilai kemudahan penggunaan antarmuka.</li>
+                  <li>Persepsi rasa aman saat mengungkapkan emosi lewat suara.</li>
+                  <li>Tingkat kendali pengguna atas suntingan & izin data pribadi.</li>
+                </ul>
+              </div>
+
+              <div class="border border-gray-200 rounded-xl p-4 space-y-2">
+                <span class="text-xs font-bold text-rasa-dark">2. Perubahan Psikologis Awal</span>
+                <ul class="text-xs text-gray-600 space-y-1.5 list-disc pl-4">
+                  <li><strong>ATSPPH-SF</strong> (Fischer & Farina, 1995) adaptasi Bahasa Indonesia untuk sikap pencarian bantuan profesional.</li>
+                  <li><strong>DERS</strong> (Gratz & Roemer, 2004) adaptasi Bahasa Indonesia untuk kesulitan regulasi emosi.</li>
+                </ul>
+              </div>
+
+              <div class="border border-rasa-border bg-rasa-soft/50 rounded-xl p-4 space-y-2">
+                <span class="text-xs font-bold text-rasa-dark">3. Keberhasilan Transisi</span>
+                <ul class="text-xs text-gray-600 space-y-1.5 list-disc pl-4">
+                  <li>Persentase penyelesaian proses <em>warm handoff</em> & kehadiran pada layanan rujukan.</li>
+                  <li>Kesesuaian isi <em>Emotional Summary Card</em> dengan konfirmasi pengguna.</li>
+                  <li>Item eksploratif kecenderungan menunda/menghentikan pencarian bantuan pascainteraksi AI.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Pillar Collaboration Ecosystem (Matches Gambar 2 in Essay) -->
+          <div class="bg-white border border-rasa-border rounded-xl p-5 sm:p-6 space-y-4">
+            <h4 class="font-heading font-bold text-base text-gray-900">Ekosistem Kolaborasi dan Implementasi Bertahap</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="p-3.5 border border-gray-200 rounded-lg">
+                <p class="font-semibold text-gray-900">Akademisi & Psikolog</p>
+                <p class="text-gray-500 mt-1">Validasi alur literatur psikologi, keamanan bahasa reflektif, dan protokol keselamatan.</p>
+              </div>
+              <div class="p-3.5 border border-gray-200 rounded-lg">
+                <p class="font-semibold text-gray-900">Pengembang Teknologi</p>
+                <p class="text-gray-500 mt-1">Antarmuka <em>voice AI</em>, modul <em>Emotional Summary Card</em>, serta enkripsi kepatuhan UU PDP.</p>
+              </div>
+              <div class="p-3.5 border border-gray-200 rounded-lg">
+                <p class="font-semibold text-gray-900">Komunitas (AwareMind)</p>
+                <p class="text-gray-500 mt-1">Psikoedukasi literasi emosi, uji penerimaan mahasiswa, dan dukungan sebaya nonklinis.</p>
+              </div>
+              <div class="p-3.5 border border-gray-200 rounded-lg">
+                <p class="font-semibold text-gray-900">Unit Konseling Kampus</p>
+                <p class="text-gray-500 mt-1">Mitra penerima rujukan <em>consent-based warm handoff</em> dan penanganan profesional lanjutan.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & INITIAL DATA
+    // =========================================================================
+    const appState = {
+      user: null,
+      currentPage: 'beranda',
+      currentStage: 1,
+      isRecording: false,
+      recognition: null,
+      selectedEmotions: ['Kecewa', 'Khawatir'],
+      suggestedEmotions: ['Kecewa', 'Khawatir', 'Lelah', 'Tertekan', 'Bingung', 'Takut Gagal'],
+      savedCards: [
+        {
+          id: 'RASA-2026-01',
+          date: '30 Nov 2026, 21:15 WIB',
+          topic: 'Kecemasan menghadapi sidang proposal & perbandingan sosial',
+          emotions: 'Khawatir, Tertekan, Lelah',
+          thought: 'Mengamati pikiran "aku tertinggal dari teman-teman" sebagai peristiwa mental sementara',
+          expectation: 'Diskusi perencanaan langkah bertahap bersama konselor kampus',
+          targetService: 'Unit Layanan Konseling Kampus',
+          consented: true,
+          status: 'Terkirim via Warm Handoff'
+        }
+      ]
+    };
+
+    const sampleScenarios = {
+      skripsi: {
+        story: 'Sudah dua minggu revisi skripsiku belum maju banyak. Setiap malam aku kepikiran terus dan merasa aku selalu gagal dibandingkan teman-teman seangkatanku. Aku ingin cerita ke orang sekitar, tapi takut dianggap berlebihan atau lemah.',
+        emotions: ['Kecewa', 'Khawatir', 'Lelah'],
+        thought: 'Aku selalu gagal dan tidak mampu menyelesaikan tanggung jawabku',
+        reflection: 'Ternyata pikiran itu muncul karena aku kelelahan mengejar target sendirian, dan aku butuh ruang diskusi dengan orang yang tepat.',
+        topic: 'Beban penyelesaian skripsi & kekhawatiran penilaian sosial',
+        expectation: 'Sesi konsultasi awal untuk memetakan prioritas dan mengelola kecemasan akademik'
+      },
+      malam: {
+        story: 'Pukul dua dini hari aku masih terjaga. Rasanya dada penuh dan capek sekali dengan tuntutan kuliah serta organisasi, tapi aku bingung harus mulai cerita dari mana dan ke siapa.',
+        emotions: ['Lelah', 'Bingung', 'Tertekan'],
+        thought: 'Aku harus menanggung semuanya sendirian tanpa merepotkan siapa pun',
+        reflection: 'Meminta bantuan bukan berarti merepotkan; aku hanya belum tahu jalur dukungan yang aman untuk memulai cerita.',
+        topic: 'Kelelahan emosional malam hari & kebingungan mencari bantuan',
+        expectation: 'Pendampingan awal untuk mengenali kebutuhan dukungan yang sesuai'
+      }
+    };
+
+    // =========================================================================
+    // AUTHENTICATION & NAVIGATION
+    // =========================================================================
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value.trim();
+      const email = document.getElementById('login-email').value.trim();
+      const role = document.getElementById('login-role').value;
+      completeLogin(name, email, role);
+    });
+
+    function quickLogin(name, email, role) {
+      document.getElementById('login-name').value = name;
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-role').value = role;
+      completeLogin(name, email, role);
+    }
+
+    function completeLogin(name, email, role) {
+      appState.user = { name, email, role };
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-display-email').textContent = email;
+
+      const roleLabels = {
+        mahasiswa: 'Mahasiswa / Pengguna',
+        konselor: 'Konselor / Pendamping Manusia',
+        peneliti: 'Evaluator / Peneliti'
+      };
+      document.getElementById('user-role-badge').textContent = roleLabels[role] || 'Pengguna';
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      if (role === 'konselor' || role === 'peneliti') {
+        switchPage('konselor');
+      } else {
+        switchPage('beranda');
+      }
+
+      renderEmotionChips();
+      renderCardsVault();
+      renderHandoffInbox();
+      syncCardPreview();
+      showToast(`Selamat datang, ${name}. Sesi nonklinis RASA siap digunakan.`);
+    }
+
+    function logout() {
+      stopSpeech();
+      appState.user = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      toggleMobileSidebar(false);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function switchPage(pageId) {
+      appState.currentPage = pageId;
+      document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+      const activeSection = document.getElementById(`page-${pageId}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+
+      const titles = {
+        beranda: 'Beranda & Transparansi Nonklinis',
+        sesi: 'Ruang Cerita Voice AI (3 Tahap)',
+        kartu: 'Arsip Emotional Summary Card & Privasi',
+        konselor: 'Dasbor Konselor & Kerangka Evaluasi'
+      };
+      document.getElementById('page-title').textContent = titles[pageId] || 'RASA';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === pageId) {
+          btn.classList.add('bg-rasa-soft', 'text-rasa-dark', 'font-semibold');
+          btn.classList.remove('text-gray-700');
+        } else {
+          btn.classList.remove('bg-rasa-soft', 'text-rasa-dark', 'font-semibold');
+          btn.classList.add('text-gray-700');
+        }
+      });
+
+      toggleMobileSidebar(false);
+      if (pageId === 'sesi') goToStage(appState.currentStage);
+    }
+
+    // =========================================================================
+    // VOICE RECOGNITION & SPEECH SYNTHESIS (INDONESIAN VOICE AI)
+    // =========================================================================
+    function toggleVoiceRecording() {
+      if (appState.isRecording) {
+        stopVoiceRecording();
+      } else {
+        startVoiceRecording();
+      }
+    }
+
+    function startVoiceRecording() {
+      appState.isRecording = true;
+      const micBtn = document.getElementById('mic-btn');
+      const waveBox = document.getElementById('waveform-box');
+      const statusTitle = document.getElementById('mic-status-title');
+      const statusDesc = document.getElementById('mic-status-desc');
+
+      micBtn.classList.remove('bg-rasa-primary');
+      micBtn.classList.add('bg-rose-600');
+      waveBox.classList.add('recording');
+      statusTitle.textContent = 'Mendengarkan suaramu... (Klik lagi untuk selesai)';
+      statusDesc.textContent = 'Silakan ceritakan perasaanmu dengan tenang. Tidak ada penilaian di sini.';
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        try {
+          appState.recognition = new SpeechRecognition();
+          appState.recognition.lang = 'id-ID';
+          appState.recognition.interimResults = true;
+          appState.recognition.continuous = true;
+
+          const storyInput = document.getElementById('story-input');
+          const initialText = storyInput.value.trim();
+
+          appState.recognition.onresult = (event) => {
+            let transcript = '';
+            for (let i = 0; i < event.results.length; i++) {
+              transcript += event.results[i][0].transcript;
+            }
+            storyInput.value = (initialText ? initialText + ' ' : '') + transcript;
+          };
+
+          appState.recognition.onerror = () => {
+            if (!document.getElementById('story-input').value.trim()) {
+              fillSampleStory('skripsi');
+            }
+            stopVoiceRecording();
+          };
+
+          appState.recognition.start();
+        } catch (err) {
+          simulateVoiceFallback();
+        }
+      } else {
+        simulateVoiceFallback();
+      }
+    }
+
+    function simulateVoiceFallback() {
+      setTimeout(() => {
+        if (appState.isRecording) {
+          if (!document.getElementById('story-input').value.trim()) {
+            fillSampleStory('skripsi');
+          }
+          stopVoiceRecording();
+          showToast('Simulasi transkripsi suara berhasil dimuat.');
+        }
+      }, 2200);
+    }
+
+    function stopVoiceRecording() {
+      appState.isRecording = false;
+      const micBtn = document.getElementById('mic-btn');
+      const waveBox = document.getElementById('waveform-box');
+      const statusTitle = document.getElementById('mic-status-title');
+      const statusDesc = document.getElementById('mic-status-desc');
+
+      micBtn.classList.add('bg-rasa-primary');
+      micBtn.classList.remove('bg-rose-600');
+      waveBox.classList.remove('recording');
+      statusTitle.textContent = 'Rekaman suara selesai ditranskripsikan';
+      statusDesc.textContent = 'Periksa teks di bawah ini, lalu lanjutkan identifikasi label emosi.';
+
+      if (appState.recognition) {
+        try { appState.recognition.stop(); } catch (e) {}
+      }
+    }
+
+    function speakText(text) {
+      const ttsEnabled = document.getElementById('tts-toggle')?.checked;
+      if (!ttsEnabled || !('speechSynthesis' in window)) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'id-ID';
+      utterance.rate = 0.96;
+      utterance.pitch = 1.04;
+
+      const voices = window.speechSynthesis.getVoices();
+      const idVoice = voices.find(v => v.lang.includes('id')) || voices[0];
+      if (idVoice) utterance.voice = idVoice;
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakCurrentPrompt(stage) {
+      const el = document.getElementById(`${stage}-ai-prompt`);
+      if (el) speakText(el.textContent.replace(/[“”]/g, ''));
+    }
+
+    // =========================================================================
+    // 3-STAGE RASA WORKFLOW LOGIC
+    // =========================================================================
+    function loadPresetAndStart(key) {
+      switchPage('sesi');
+      goToStage(1);
+      fillSampleStory(key);
+      analyzeEmotions();
+    }
+
+    function fillSampleStory(key) {
+      const data = sampleScenarios[key];
+      if (!data) return;
+      document.getElementById('story-input').value = data.story;
+      appState.selectedEmotions = [...data.emotions];
+      document.getElementById('fused-thought-input').value = data.thought;
+      document.getElementById('user-reflection-input').value = data.reflection;
+      document.getElementById('card-topic').value = data.topic;
+      document.getElementById('card-expectation').value = data.expectation;
+      updateDefusionPreview();
+      renderEmotionChips();
+      syncCardPreview();
+    }
+
+    function analyzeEmotions() {
+      const story = document.getElementById('story-input').value.trim();
+      if (!story) {
+        showToast('Silakan tulis atau rekam ceritamu terlebih dahulu.');
+        return;
+      }
+
+      const lower = story.toLowerCase();
+      const detected = [];
+      if (lower.includes('gagal') || lower.includes('kecewa') || lower.includes('revisi')) detected.push('Kecewa');
+      if (lower.includes('takut') || lower.includes('khawatir') || lower.includes('cemas')) detected.push('Khawatir');
+      if (lower.includes('capek') || lower.includes('lelah') || lower.includes('terjaga')) detected.push('Lelah');
+      if (lower.includes('bingung') || lower.includes('sendiri')) detected.push('Tertekan');
+
+      if (detected.length > 0) {
+        appState.selectedEmotions = detected;
+      }
+
+      const firstTwo = appState.selectedEmotions.slice(0, 2).join(' sekaligus ').toLowerCase() || 'kecewa sekaligus khawatir';
+      const promptText = `“Dari ceritamu, sepertinya ada rasa ${firstTwo}. Apakah perasaan itu cukup menggambarkan apa yang sedang kamu alami?”`;
+      document.getElementById('stage1-ai-prompt').textContent = promptText;
+
+      renderEmotionChips();
+      document.getElementById('emotion-confirmation-box').classList.remove('hidden');
+      speakText(promptText.replace(/[“”]/g, ''));
+    }
+
+    function renderEmotionChips() {
+      const container = document.getElementById('emotion-chips');
+      if (!container) return;
+
+      const allLabels = Array.from(new Set([...appState.suggestedEmotions, ...appState.selectedEmotions]));
+      container.innerHTML = allLabels.map(label => {
+        const active = appState.selectedEmotions.includes(label);
+        return `
+          <button type="button" onclick="toggleEmotionLabel('${label}')"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border transition inline-flex items-center gap-1.5 ${
+              active
+                ? 'bg-rasa-primary text-white border-rasa-primary'
+                : 'bg-white text-gray-700 border-gray-300 hover:border-rasa-primary'
+            }">
+            <span>${label}</span>
+            ${active ? '<span>✓</span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      updateInitialEmotionalMap();
+    }
+
+    function toggleEmotionLabel(label) {
+      if (appState.selectedEmotions.includes(label)) {
+        appState.selectedEmotions = appState.selectedEmotions.filter(e => e !== label);
+      } else {
+        appState.selectedEmotions.push(label);
+      }
+      renderEmotionChips();
+    }
+
+    function addCustomEmotion() {
+      const input = document.getElementById('custom-emotion-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const formatted = val.charAt(0).toUpperCase() + val.slice(1);
+      if (!appState.selectedEmotions.includes(formatted)) {
+        appState.selectedEmotions.push(formatted);
+      }
+      input.value = '';
+      renderEmotionChips();
+    }
+
+    function updateInitialEmotionalMap() {
+      const emotionsStr = appState.selectedEmotions.length > 0 ? appState.selectedEmotions.join(', ') : 'Belum dipilih';
+      document.getElementById('initial-map-summary').textContent = `Emosi Terkonfirmasi Pengguna: ${emotionsStr}`;
+      document.getElementById('card-emotions').value = emotionsStr;
+      syncCardPreview();
+    }
+
+    function goToStage(stageNum) {
+      appState.currentStage = stageNum;
+      document.querySelectorAll('.stage-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`stage-${stageNum}`).classList.remove('hidden');
+
+      [1, 2, 3].forEach(num => {
+        const btn = document.getElementById(`step-btn-${num}`);
+        const badge = btn.querySelector('span');
+        if (num === stageNum) {
+          btn.classList.add('border-rasa-primary', 'bg-rasa-soft');
+          btn.classList.remove('border-gray-200', 'bg-white');
+          badge.classList.add('bg-rasa-primary', 'text-white');
+          badge.classList.remove('bg-gray-100', 'text-gray-600');
+        } else {
+          btn.classList.remove('border-rasa-primary', 'bg-rasa-soft');
+          btn.classList.add('border-gray-200', 'bg-white');
+          badge.classList.remove('bg-rasa-primary', 'text-white');
+          badge.classList.add('bg-gray-100', 'text-gray-600');
+        }
+      });
+
+      if (stageNum === 2) {
+        updateDefusionPreview();
+        const primaryEmotion = (appState.selectedEmotions[0] || 'kecewa').toLowerCase();
+        const stage2Prompt = `“Aku mendengar rasa ${primaryEmotion} di balik ceritamu. Ketika pikiran berat itu muncul, bisakah kamu melihatnya sebagai pikiran yang sedang hadir saat ini, bukan sebagai gambaran utuh tentang dirimu?”`;
+        document.getElementById('stage2-ai-prompt').textContent = stage2Prompt;
+        speakText(stage2Prompt.replace(/[“”]/g, ''));
+      }
+      if (stageNum === 3) {
+        syncCardPreview();
+      }
+    }
+
+    function updateDefusionPreview() {
+      const raw = document.getElementById('fused-thought-input').value.trim();
+      const lowered = raw ? raw.charAt(0).toLowerCase() + raw.slice(1) : 'aku selalu gagal';
+      document.getElementById('defused-thought-preview').textContent = `“Aku sedang memiliki pikiran bahwa ${lowered}.”`;
+    }
+
+    function prepareStage3() {
+      const fused = document.getElementById('fused-thought-input').value.trim();
+      const refl = document.getElementById('user-reflection-input').value.trim();
+      document.getElementById('card-thought').value = refl
+        ? `Mengamati pikiran "${fused}" — Refleksi: ${refl}`
+        : `Mengamati pikiran "${fused}" sebagai peristiwa mental sementara`;
+      goToStage(3);
+    }
+
+    function syncCardPreview() {
+      const targetRadio = document.querySelector('input[name="support-target"]:checked');
+      if (document.getElementById('preview-target')) {
+        document.getElementById('preview-target').textContent = targetRadio ? targetRadio.value : 'Unit Layanan Konseling Kampus';
+        document.getElementById('preview-topic').textContent = document.getElementById('card-topic').value || '-';
+        document.getElementById('preview-emotions').textContent = document.getElementById('card-emotions').value || '-';
+        document.getElementById('preview-thought').textContent = document.getElementById('card-thought').value || '-';
+        document.getElementById('preview-expectation').textContent = document.getElementById('card-expectation').value || '-';
+      }
+    }
+
+    function saveCardLocally(isHandoff) {
+      const targetRadio = document.querySelector('input[name="support-target"]:checked');
+      const targetService = targetRadio ? targetRadio.value : 'Unit Layanan Konseling Kampus';
+
+      const newCard = {
+        id: `RASA-2026-0${appState.savedCards.length + 1}`,
+        date: '30 Nov 2026, Baru saja',
+        topic: document.getElementById('card-topic').value.trim(),
+        emotions: document.getElementById('card-emotions').value.trim(),
+        thought: document.getElementById('card-thought').value.trim(),
+        expectation: document.getElementById('card-expectation').value.trim(),
+        targetService,
+        consented: isHandoff,
+        status: isHandoff ? `Terkirim ke ${targetService}` : 'Tersimpan Pribadi (Belum Dibagikan)'
+      };
+
+      appState.savedCards.unshift(newCard);
+      renderCardsVault();
+      renderHandoffInbox();
+      if (!isHandoff) {
+        showToast('Emotional Summary Card disimpan secara pribadi di perangkatmu.');
+        switchPage('kartu');
+      }
+      return newCard;
+    }
+
+    function submitWarmHandoff() {
+      const consentChecked = document.getElementById('explicit-consent-check').checked;
+      if (!consentChecked) {
+        showToast('Centang persetujuan eksplisit (Informed Consent) terlebih dahulu sebelum membagikan ringkasan.');
+        return;
+      }
+
+      const card = saveCardLocally(true);
+      speakText('Ringkasan emosimu telah diteruskan atas persetujuanmu. Kamu tidak perlu mengulang seluruh cerita dari awal.');
+      showToast(`Warm handoff berhasil dikirim ke ${card.targetService}.`);
+      switchPage('kartu');
+    }
+
+    // =========================================================================
+    // EMOTIONAL SUMMARY CARD VAULT & COUNSELOR INBOX
+    // =========================================================================
+    function renderCardsVault() {
+      const container = document.getElementById('cards-list-container');
+      if (!container) return;
+
+      if (appState.savedCards.length === 0) {
+        container.innerHTML = `
+          <div class="lg:col-span-2 bg-white border border-rasa-border rounded-xl p-8 text-center">
+            <p class="text-sm font-medium text-gray-700">Belum ada Emotional Summary Card tersimpan.</p>
+            <p class="text-xs text-gray-500 mt-1">Semua catatanmu dapat dihapus permanen kapan saja sesuai hak pelindungan data pribadi (UU PDP No. 27/2022).</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.savedCards.map(card => `
+        <div class="bg-white border border-rasa-border rounded-xl p-5 flex flex-col justify-between space-y-3">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-rasa-dark">${card.id}</span>
+                <span class="text-xs text-gray-400">•</span>
+                <span class="text-xs text-gray-500">${card.date}</span>
+              </div>
+              <span class="px-2.5 py-0.5 text-[11px] font-medium rounded-md ${
+                card.consented ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-700'
+              }">
+                ${card.status}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <p class="text-gray-500">Topik Utama</p>
+                <p class="font-medium text-gray-900 mt-0.5">${card.topic}</p>
+              </div>
+              <div>
+                <p class="text-gray-500">Emosi Terkonfirmasi</p>
+                <p class="font-medium text-rasa-primary mt-0.5">${card.emotions}</p>
+              </div>
+              <div class="sm:col-span-2">
+                <p class="text-gray-500">Refleksi Cognitive Defusion</p>
+                <p class="text-gray-800 mt-0.5">${card.thought}</p>
+              </div>
+              <div class="sm:col-span-2">
+                <p class="text-gray-500">Dukungan yang Diharapkan (${card.targetService})</p>
+                <p class="text-gray-800 mt-0.5">${card.expectation}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100 flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="copyCardText('${card.id}')" class="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg inline-flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Salin</span>
+            </button>
+            ${card.consented ? `
+              <button type="button" onclick="revokeCardConsent('${card.id}')" class="px-3 py-1.5 text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg inline-flex items-center gap-1.5">
+                <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
+                <span>Cabut Izin</span>
+              </button>
+            ` : ''}
+            <button type="button" onclick="deleteCard('${card.id}')" class="px-3 py-1.5 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg inline-flex items-center gap-1.5">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Hapus Permanen</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function revokeCardConsent(id) {
+      const card = appState.savedCards.find(c => c.id === id);
+      if (!card) return;
+      card.consented = false;
+      card.status = 'Izin Dicabut (Hanya Pribadi)';
+      renderCardsVault();
+      renderHandoffInbox();
+      showToast('Persetujuan berbagi ringkasan dicabut (UU PDP No. 27/2022).');
+    }
+
+    function copyCardText(id) {
+      const card = appState.savedCards.find(c => c.id === id);
+      if (!card) return;
+      const text = `EMOTIONAL SUMMARY CARD (${card.id})\nTopik: ${card.topic}\nEmosi Terkonfirmasi: ${card.emotions}\nRefleksi Pikiran: ${card.thought}\nHarapan Dukungan: ${card.expectation}\nTujuan Layanan: ${card.targetService}`;
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Isi Emotional Summary Card berhasil disalin.');
+    }
+
+    function deleteCard(id) {
+      appState.savedCards = appState.savedCards.filter(c => c.id !== id);
+      renderCardsVault();
+      renderHandoffInbox();
+      showToast('Data ringkasan dihapus permanen sesuai kendali privasi UU PDP.');
+    }
+
+    function renderHandoffInbox() {
+      const container = document.getElementById('handoff-inbox-container');
+      if (!container) return;
+
+      const consentedCards = appState.savedCards.filter(c => c.consented);
+      if (consentedCards.length === 0) {
+        container.innerHTML = `
+          <div class="lg:col-span-2 bg-rasa-bg border border-rasa-border rounded-xl p-8 text-center">
+            <p class="text-sm font-medium text-gray-700">Belum ada rujukan Warm Handoff yang aktif.</p>
+            <p class="text-xs text-gray-500 mt-1">Ringkasan hanya muncul di dasbor mitra setelah pengguna memberikan persetujuan eksplisit.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = consentedCards.map(card => `
+        <div class="bg-rasa-bg/60 border border-rasa-border rounded-xl p-5 flex flex-col justify-between space-y-3">
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">Informed Consent Terverifikasi</span>
+              <span class="text-xs text-gray-500">${card.date}</span>
+            </div>
+            <h4 class="font-heading font-bold text-sm text-gray-900">${card.topic}</h4>
+            <p class="text-xs text-gray-700"><strong>Emosi Terkonfirmasi:</strong> ${card.emotions}</p>
+            <p class="text-xs text-gray-700"><strong>Catatan Refleksi (ACT Defusion):</strong> ${card.thought}</p>
+            <p class="text-xs text-gray-700"><strong>Harapan Sesi Pertama:</strong> ${card.expectation}</p>
+          </div>
+          <div class="pt-3 border-t border-rasa-border flex flex-wrap items-center justify-between gap-3">
+            <span class="text-[11px] font-medium text-rasa-dark">Tujuan: ${card.targetService}</span>
+            <button type="button" onclick="showToast('Jadwal sesi pembuka konseling telah dikonfirmasi kepada mahasiswa.')" class="px-3.5 py-1.5 bg-rasa-primary hover:bg-rasa-dark text-white text-xs font-medium rounded-lg">
+              Jadwalkan Sesi Pembuka
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // SAFETY MODAL & TOAST HELPERS
+    // =========================================================================
+    function openSafetyModal() {
+      document.getElementById('safety-modal').classList.remove('hidden');
+    }
+
+    function closeSafetyModal() {
+      document.getElementById('safety-modal').classList.add('hidden');
+    }
+
+    function triggerDirectEscalation(serviceName) {
+      closeSafetyModal();
+      showToast(`Menghubungkan jalur eskalasi langsung ke ${serviceName}...`);
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto bg-rasa-dark text-white text-xs px-4 py-3 rounded-lg shadow-md border border-rasa-deep flex items-center justify-between gap-3';
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 3600);
+    }
+
+    // Initialize Lucide icons on load
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
